@@ -124,3 +124,23 @@ def test_unknown_or_non_dict_action_handled_safely():
     sc = _load_scenarios()["s1_clear_instruction"]
     assert _check(sc, "EXPLORE") == ["unknown action: 'EXPLORE'"]
     assert _check(sc, {"action": "FLY"}) == ["unknown action: {'action': 'FLY'}"]
+
+
+def test_all_explored_blocks_non_stop_without_photo_but_allows_return_with_photo():
+    sc = _load_scenarios()["s4_target_not_found"]
+    move_problems = _check(sc, {"action": "MOVE_TO_ADJACENT_LOCATION", "direction": "N"})
+    assert any("explored" in p.lower() and "STOP_AND_REPORT" in p for p in move_problems)
+    assert any("explored" in p.lower() for p in _check(sc, {"action": "EXPLORE"}))
+    assert (
+        _check(
+            sc,
+            {"action": "STOP_AND_REPORT", "report": {"found": False, "summary": "All explored."}},
+        )
+        == []
+    )
+
+    sc_with_photo = dict(sc)
+    sc_with_photo["current_run_memory"] = list(sc["current_run_memory"]) + [
+        {"note": "Target photographed at step 12 in L5."}
+    ]
+    assert _check(sc_with_photo, {"action": "RETURN"}) == []

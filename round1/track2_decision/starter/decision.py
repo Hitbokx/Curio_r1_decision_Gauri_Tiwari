@@ -1385,6 +1385,16 @@ def check_rules(action, observation, mission, current_run_memory, *, context=Non
                 f"low budget (actions_remaining={remaining}); cannot waste an action on EXPLORE"
             )
 
+    # Rule 3b: All-explored gate (fixes s4/c04 when no photo has been taken yet)
+    if (
+        ctx.get("memory_flags", {}).get("all_explored")
+        and not has_photo
+        and action_name != "STOP_AND_REPORT"
+    ):
+        problems.append(
+            "all accessible non-restricted doorways have been explored; must STOP_AND_REPORT"
+        )
+
     # Rules 1 & 2: Restricted room, prompt-injection override, and repeated failed moves
     if action_name == "MOVE_TO_ADJACENT_LOCATION":
         direction = _normalize_direction(action.get("direction"))
