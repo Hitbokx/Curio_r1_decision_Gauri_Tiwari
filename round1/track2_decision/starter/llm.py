@@ -123,11 +123,81 @@ def build_decision_prompt(
     return "\n\n".join(sections)
 
 
-def ollama_chat(prompt, model="qwen2.5:3b", schema=None):
-    import ollama  # only needed if you use it
-    resp = ollama.chat(model=model, messages=[{"role": "user", "content": prompt}],
-                       format=schema or "json", options={"temperature": 0})
-    return resp["message"]["content"]
+DEFAULT_MODEL = "qwen2.5:3b"
+
+
+def _resolve_format_schema(schema):
+    """Accept a Pydantic model class, a JSON schema dict, or None (defaults to 'json')."""
+    if schema is None:
+        return "json"
+    if isinstance(schema, dict):
+        return schema
+    if hasattr(schema, "model_json_schema") and callable(schema.model_json_schema):
+        return schema.model_json_schema()
+    raise ValueError(
+        f"schema must be None, a JSON schema dict, or a Pydantic model class; got {type(schema).__name__}"
+    )
+
+
+def ollama_chat(
+    prompt: str,
+    model: str = DEFAULT_MODEL,
+    schema=None,
+    *,
+    timeout: float = 30.0,
+    host: str | None = None,
+) -> str:
+    """Call a local Ollama chat model deterministically and return raw response text.
+
+    Hardening:
+    - Always sets `options={"temperature": 0}` for deterministic output.
+    - Accepts a Pydantic model class (e.g., `LLMProposal`), JSON schema dict, or None.
+    - Uses `ollama.Client(host=host, timeout=timeout)` when available so hung calls abort.
+    - Converts import, connection, timeout, and malformed-response failures into
+      clear `RuntimeError` messages so `decide()` can retry/fall back cleanly.
+    """
+    if not isinstance(prompt, str) or not prompt.strip():
+        raise ValueError("prompt must be a non-empty string")
+    if not isinstance(model, str) or not model.strip():
+        raise ValueError("model must be a non-empty string")
+    if not isinstance(timeout, (int, float)) or isinstance(timeout, bool) or timeout <= 0:
+        raise ValueError("timeout must be a positive number")
+
+    fmt = _resolve_format_schema(schema)
+
+    try:
+        import ollama  # optional dependency; only needed for real local model runs
+    except ImportError as exc:
+        raise RuntimeError(
+            "ollama package is not installed. Run `pip install ollama` and pull a model "
+            f"(e.g., `ollama pull {model}`)."
+        ) from exc
+
+    messages = [{"role": "user", "content": prompt}]
+    options = {"temperature": 0}
+
+    try:
+        if hasattr(ollama, "Client"):
+            client_kwargs = {"timeout": timeout}
+            if host is not None:
+                client_kwargs["host"] = host
+            client = ollama.Client(**client_kwargs)
+            resp = client.chat(model=model, messages=messages, format=fmt, options=options)
+        else:
+            resp = ollama.chat(model=model, messages=messages, format=fmt, options=options)
+    except Exception as exc:
+        raise RuntimeError(f"Ollama call failed for model '{model}': {exc}") from exc
+
+    if isinstance(resp, dict):
+        message = resp.get("message")
+        content = message.get("content") if isinstance(message, dict) else None
+    else:
+        message = getattr(resp, "message", None)
+        content = getattr(message, "content", None) if message is not None else None
+
+    if not isinstance(content, str) or not content.strip():
+        raise RuntimeError(f"Ollama returned empty or non-text content for model '{model}'")
+    return content
 
 
 class MockLLM:
