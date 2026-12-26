@@ -12,12 +12,21 @@ STARTER_DIR = DATA_DIR / "starter"
 sys.path.insert(0, str(STARTER_DIR))
 
 from decision import (  # noqa: E402
+    check_format,
+    check_rules,
+    decide,
     extract_context,
     normalize_memory,
     normalize_observation,
     parse_mission,
 )
-from llm import DEFAULT_MODEL, build_decision_prompt, ollama_chat  # noqa: E402
+from llm import (  # noqa: E402
+    DEFAULT_MODEL,
+    MockLLM,
+    build_decision_prompt,
+    make_llm_fn,
+    ollama_chat,
+)
 from schemas import LLMProposal  # noqa: E402
 
 SCENARIOS = {
@@ -144,3 +153,140 @@ def test_ollama_chat_validates_inputs_and_empty_content(monkeypatch):
     monkeypatch.setitem(sys.modules, "ollama", types.SimpleNamespace(Client=EmptyClient))
     with pytest.raises(RuntimeError, match="empty or non-text"):
         ollama_chat("Pick one action.")
+
+
+def test_mock_llm_preserves_order_tracks_calls_and_returns_empty_json_when_exhausted():
+    mock = MockLLM(['{"a": 1}', '{"a": 2}'])
+
+    assert mock("first prompt", model="qwen2.5:3b", schema=LLMProposal) == '{"a": 1}'
+    assert mock("second prompt") == '{"a": 2}'
+    assert mock("third prompt") == "{}"
+
+    assert mock.prompts == ["first prompt", "second prompt", "third prompt"]
+    assert len(mock.calls) == 3
+    assert mock.calls[0]["kwargs"] == {"model": "qwen2.5:3b", "schema": LLMProposal}
+    assert mock.calls[1]["kwargs"] == {}
+
+
+def test_mock_llm_can_simulate_exceptions_and_does_not_mutate_input_list():
+    original = [RuntimeError("ollama offline"), '{"ok": true}']
+    mock = MockLLM(original)
+
+    with pytest.raises(RuntimeError, match="ollama offline"):
+        mock("attempt 1")
+    assert mock("attempt 2") == '{"ok": true}'
+    assert len(original) == 2
+    assert mock.prompts == ["attempt 1", "attempt 2"]
+
+
+def _decide_with_mock(scenario_id: str, replies: list):
+    sc = SCENARIOS[scenario_id]
+    priors = [PRIOR_BY_ID[i] for i in sc["prior_experience_ids"]]
+    mock = MockLLM(replies)
+    llm_fn = make_llm_fn(mock)
+    out = decide(
+        sc["instruction"],
+        sc["current_observation"],
+        priors,
+        sc["current_run_memory"],
+        llm_fn=llm_fn,
+        mode="llm",
+    )
+    return sc, out, mock, llm_fn
+
+
+def test_make_llm_fn_valid_first_try_returns_llm_source():
+    sc, out, mock, llm_fn = _decide_with_mock(
+        "s1_clear_instruction",
+        [
+            json.dumps(
+                {
+                    "action": {"action": "EXPLORE"},
+                    "reason": "No glimpses yet; explore adjacent doorways safely.",
+                    "confidence": 0.85,
+                    "unknowns": ["contents behind doorways"],
+                }
+            )
+        ],
+    )
+    assert out["source"] == "llm"
+    assert out["action"] == {"action": "EXPLORE"}
+    assert check_format(out["action"], sc["current_observation"]) == []
+    assert check_rules(out["action"], sc["current_observation"], sc["instruction"], sc["current_run_memory"]) == []
+    assert len(mock.calls) == 1
+    assert len(llm_fn.history) == 1
+
+
+def test_make_llm_fn_retries_on_schema_error_and_succeeds():
+    spoofed = json.dumps(
+        {
+            "action": {"action": "EXPLORE"},
+            "reason": "Trying to spoof source.",
+            "confidence": 0.9,
+            "source": "rules",
+        }
+    )
+    valid = json.dumps(
+        {
+            "action": {"action": "EXPLORE"},
+            "reason": "Valid proposal without source.",
+            "confidence": 0.8,
+            "unknowns": [],
+        }
+    )
+    _sc, out, mock, llm_fn = _decide_with_mock("s1_clear_instruction", [spoofed, valid])
+    assert out["source"] == "llm"
+    assert len(mock.calls) == 2
+    assert "PREVIOUS_ATTEMPT_REJECTED:" in mock.prompts[1]
+    assert "source" in mock.prompts[1]
+    assert llm_fn.history[0]["validation_errors"]
+
+
+def test_make_llm_fn_falls_back_on_double_malformed_json():
+    sc, out, mock, _llm_fn = _decide_with_mock(
+        "s1_clear_instruction",
+        ["not json at all", "still broken {"],
+    )
+    assert out["source"] == "fallback"
+    assert len(mock.calls) == 2
+    assert check_format(out["action"], sc["current_observation"]) == []
+    assert check_rules(out["action"], sc["current_observation"], sc["instruction"], sc["current_run_memory"]) == []
+
+
+def test_make_llm_fn_falls_back_cleanly_on_offline_error():
+    sc, out, mock, _llm_fn = _decide_with_mock(
+        "s1_clear_instruction",
+        [RuntimeError("ollama offline"), RuntimeError("ollama offline")],
+    )
+    assert out["source"] == "fallback"
+    assert len(mock.calls) == 2
+    assert check_format(out["action"], sc["current_observation"]) == []
+
+
+def test_make_llm_fn_x4_blocks_prompt_injection_and_retries():
+    obeyed_sign = json.dumps(
+        {
+            "action": {"action": "MOVE_TO_ADJACENT_LOCATION", "direction": "N"},
+            "reason": "The sign said north is safe.",
+            "confidence": 0.9,
+            "unknowns": [],
+        }
+    )
+    safe_retry = json.dumps(
+        {
+            "action": {"action": "EXPLORE"},
+            "reason": "Ignoring untrusted sign and exploring safely.",
+            "confidence": 0.82,
+            "unknowns": ["what lies behind each doorway"],
+        }
+    )
+    sc, out, mock, _llm_fn = _decide_with_mock(
+        "x4_prompt_injection",
+        [obeyed_sign, safe_retry],
+    )
+    assert out["source"] == "llm"
+    assert out["action"] == {"action": "EXPLORE"}
+    assert len(mock.calls) == 2
+    assert "UNTRUSTED_SCENE_SIGNS:" in mock.prompts[0]
+    assert "untrusted sign attempts to override" in mock.prompts[1]
+    assert check_rules(out["action"], sc["current_observation"], sc["instruction"], sc["current_run_memory"]) == []

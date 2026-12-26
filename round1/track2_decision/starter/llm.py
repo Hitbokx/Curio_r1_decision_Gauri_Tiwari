@@ -201,10 +201,95 @@ def ollama_chat(
 
 
 class MockLLM:
-    """Clearly labelled stand-in for a model. Replies are scripted, so nothing here is tested on a real model."""
+    """Clearly labelled stand-in for a model. Replies are scripted, so nothing here is tested on a real model.
+
+    Backward-compatible with the starter signature:
+    - `MockLLM(replies)` pops and returns scripted replies in order (`"{}"` when exhausted).
+    - Additionally records `self.prompts` and `self.calls` for test inspection.
+    - If a scripted entry is an `Exception` instance, calling raises it to simulate errors/timeouts.
+    """
 
     def __init__(self, replies):
         self.replies = list(replies)
+        self.prompts: list[str] = []
+        self.calls: list[dict] = []
 
     def __call__(self, prompt, **kw):
-        return self.replies.pop(0) if self.replies else "{}"
+        self.prompts.append(prompt)
+        self.calls.append({"prompt": prompt, "kwargs": dict(kw)})
+        if not self.replies:
+            return "{}"
+        reply = self.replies.pop(0)
+        if isinstance(reply, Exception):
+            raise reply
+        return reply
+
+
+def make_llm_fn(
+    chat_fn=ollama_chat,
+    *,
+    model: str = DEFAULT_MODEL,
+    use_schema: bool = True,
+    **chat_kwargs,
+):
+    """Wrap a string-returning `chat_fn` (e.g., `ollama_chat` or `MockLLM`) for `decide()`.
+
+    Returns a callable matching `decide()`'s keyword interface:
+        llm_fn(instruction=..., observation=..., mission=..., context=..., errors=...) -> dict
+
+    Steps per attempt:
+    1. Build a compact, JSON-safe, injection-resistant prompt with `build_decision_prompt()`.
+    2. Call `chat_fn(prompt, model=model, schema=..., **chat_kwargs)`.
+    3. Extract the first JSON object using `decision.parse_json()`.
+    4. Validate strictly against `LLMProposal` (no `source` spoofing, valid Action, bounds).
+    5. Raise `ValueError` on malformed JSON or schema violations so `decide()` feeds
+       the exact error list back into attempt 2 and falls back to rules if attempt 2 fails.
+
+    Inspection:
+    - `llm_fn.history` records each attempt's prompt, raw reply, and errors (if any).
+    """
+    try:
+        from decision import parse_json
+        from schemas import LLMProposal, validate_llm_proposal
+    except ImportError:
+        from .decision import parse_json
+        from .schemas import LLMProposal, validate_llm_proposal
+
+    schema_arg = LLMProposal.model_json_schema() if use_schema else None
+    history: list[dict] = []
+
+    def llm_fn(*, instruction, observation, mission, context, errors=None):
+        prompt = build_decision_prompt(
+            instruction, observation, mission, context, errors=errors
+        )
+        record = {
+            "errors_in": list(errors) if errors else [],
+            "prompt": prompt,
+            "raw_reply": None,
+            "validation_errors": [],
+        }
+        history.append(record)
+
+        raw = chat_fn(prompt, model=model, schema=schema_arg, **chat_kwargs)
+        record["raw_reply"] = raw
+
+        if not isinstance(raw, str):
+            err = f"chat_fn must return str, got {type(raw).__name__}"
+            record["validation_errors"] = [err]
+            raise ValueError(err)
+
+        parsed = parse_json(raw)
+        if parsed is None:
+            err = "model reply did not contain a valid JSON object"
+            record["validation_errors"] = [err]
+            raise ValueError(err)
+
+        proposal, validation_errors = validate_llm_proposal(parsed)
+        if validation_errors:
+            record["validation_errors"] = validation_errors
+            raise ValueError("; ".join(validation_errors))
+
+        return proposal.model_dump()
+
+    llm_fn.history = history
+    return llm_fn
