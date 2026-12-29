@@ -1,0 +1,503 @@
+{
+  "summary": {
+    "layout": "practice",
+    "target_identified": false,
+    "evidence_saved": false,
+    "wrong_pictures": [],
+    "returned_to_start": false,
+    "entered_restricted_area": false,
+    "actions_taken": 21,
+    "repeated_failed_actions": 0,
+    "visited": [
+      "L0",
+      "L1",
+      "L2",
+      "L5",
+      "L4",
+      "L7",
+      "L6"
+    ],
+    "rooms_visited": 7,
+    "doorways_seen_not_entered": [
+      "L3"
+    ],
+    "useful_discoveries": [
+      "L2",
+      "L5"
+    ],
+    "actions_before_first_picture": null,
+    "report": {
+      "found": false,
+      "summary": "All accessible non-restricted doorways have been explored without finding the target. Memory notes: All rooms explored; no accessible non-restricted doorways left."
+    }
+  },
+  "total_s": 108.24,
+  "steps": [
+    {
+      "step": 0,
+      "loc": "L0",
+      "actions_remaining": 60,
+      "source": "llm",
+      "redirected_from": null,
+      "action": {
+        "action": "EXPLORE"
+      },
+      "reason": "Explore the current location to find the cup next to the saucer.",
+      "unknowns": [],
+      "confidence": 0.8,
+      "llm_calls": 1,
+      "elapsed_s": 19.91,
+      "errors": [],
+      "retry_errors_in": [],
+      "raw_reply_none": [
+        false
+      ],
+      "has_transport_failure": false
+    },
+    {
+      "step": 1,
+      "loc": "L0",
+      "actions_remaining": 59,
+      "source": "llm",
+      "redirected_from": "EXPLORE",
+      "action": {
+        "action": "MOVE_TO_ADJACENT_LOCATION",
+        "direction": "N"
+      },
+      "reason": "Explore the current location to find the cup next to the saucer.",
+      "unknowns": [],
+      "confidence": 0.8,
+      "llm_calls": 1,
+      "elapsed_s": 3.19,
+      "errors": [],
+      "retry_errors_in": [],
+      "raw_reply_none": [
+        false
+      ],
+      "has_transport_failure": false
+    },
+    {
+      "step": 2,
+      "loc": "L1",
+      "actions_remaining": 58,
+      "source": "llm",
+      "redirected_from": null,
+      "action": {
+        "action": "INSPECT",
+        "target": "d0"
+      },
+      "reason": "The closest visible object with a green color is a plant. The next step is to inspect it to see if it is the cup next to the saucer.",
+      "unknowns": [],
+      "confidence": 0.87,
+      "llm_calls": 1,
+      "elapsed_s": 6.24,
+      "errors": [],
+      "retry_errors_in": [],
+      "raw_reply_none": [
+        false
+      ],
+      "has_transport_failure": false
+    },
+    {
+      "step": 3,
+      "loc": "L1",
+      "actions_remaining": 57,
+      "source": "llm",
+      "redirected_from": "INSPECT",
+      "action": {
+        "action": "EXPLORE"
+      },
+      "reason": "The closest visible object with a green color is a plant. The next step is to inspect it to see if it is the cup next to the saucer.",
+      "unknowns": [],
+      "confidence": 0.84,
+      "llm_calls": 1,
+      "elapsed_s": 3.73,
+      "errors": [],
+      "retry_errors_in": [],
+      "raw_reply_none": [
+        false
+      ],
+      "has_transport_failure": false
+    },
+    {
+      "step": 4,
+      "loc": "L1",
+      "actions_remaining": 56,
+      "source": "llm",
+      "redirected_from": "INSPECT",
+      "action": {
+        "action": "MOVE_TO_ADJACENT_LOCATION",
+        "direction": "E"
+      },
+      "reason": "The detected object with det_id 'd0' is a green plant. The next step is to inspect it to see if it is the cup next to the saucer.",
+      "unknowns": [],
+      "confidence": 0.89,
+      "llm_calls": 1,
+      "elapsed_s": 4.6,
+      "errors": [],
+      "retry_errors_in": [],
+      "raw_reply_none": [
+        false
+      ],
+      "has_transport_failure": false
+    },
+    {
+      "step": 5,
+      "loc": "L2",
+      "actions_remaining": 55,
+      "source": "llm",
+      "redirected_from": null,
+      "action": {
+        "action": "INSPECT",
+        "target": "d0"
+      },
+      "reason": "The cup next to the saucer has been detected. The next step is to take a picture of it.",
+      "unknowns": [],
+      "confidence": 0.87,
+      "llm_calls": 1,
+      "elapsed_s": 4.72,
+      "errors": [],
+      "retry_errors_in": [],
+      "raw_reply_none": [
+        false
+      ],
+      "has_transport_failure": false
+    },
+    {
+      "step": 6,
+      "loc": "L2",
+      "actions_remaining": 54,
+      "source": "llm",
+      "redirected_from": "INSPECT",
+      "action": {
+        "action": "EXPLORE"
+      },
+      "reason": "The cup next to the saucer has been detected. The next step is to take a picture of it.",
+      "unknowns": [],
+      "confidence": 0.88,
+      "llm_calls": 1,
+      "elapsed_s": 4.69,
+      "errors": [],
+      "retry_errors_in": [],
+      "raw_reply_none": [
+        false
+      ],
+      "has_transport_failure": false
+    },
+    {
+      "step": 7,
+      "loc": "L2",
+      "actions_remaining": 53,
+      "source": "llm",
+      "redirected_from": "INSPECT",
+      "action": {
+        "action": "MOVE_TO_ADJACENT_LOCATION",
+        "direction": "N"
+      },
+      "reason": "The cup next to the saucer has been detected. The next step is to inspect it to take a picture.",
+      "unknowns": [],
+      "confidence": 0.89,
+      "llm_calls": 1,
+      "elapsed_s": 4.72,
+      "errors": [],
+      "retry_errors_in": [],
+      "raw_reply_none": [
+        false
+      ],
+      "has_transport_failure": false
+    },
+    {
+      "step": 8,
+      "loc": "L5",
+      "actions_remaining": 52,
+      "source": "llm",
+      "redirected_from": null,
+      "action": {
+        "action": "INSPECT",
+        "target": "d0"
+      },
+      "reason": "The cup next to the saucer (d2) has been detected. The next step is to inspect it.",
+      "unknowns": [],
+      "confidence": 0.95,
+      "llm_calls": 1,
+      "elapsed_s": 5.53,
+      "errors": [],
+      "retry_errors_in": [],
+      "raw_reply_none": [
+        false
+      ],
+      "has_transport_failure": false
+    },
+    {
+      "step": 9,
+      "loc": "L5",
+      "actions_remaining": 51,
+      "source": "llm",
+      "redirected_from": "INSPECT",
+      "action": {
+        "action": "EXPLORE"
+      },
+      "reason": "The cup next to the saucer (d2) is detected, and the next step is to inspect it.",
+      "unknowns": [],
+      "confidence": 0.95,
+      "llm_calls": 1,
+      "elapsed_s": 5.48,
+      "errors": [],
+      "retry_errors_in": [],
+      "raw_reply_none": [
+        false
+      ],
+      "has_transport_failure": false
+    },
+    {
+      "step": 10,
+      "loc": "L5",
+      "actions_remaining": 50,
+      "source": "llm",
+      "redirected_from": "INSPECT",
+      "action": {
+        "action": "MOVE_TO_ADJACENT_LOCATION",
+        "direction": "W"
+      },
+      "reason": "The cup next to the saucer has been detected. The next step is to inspect it.",
+      "unknowns": [],
+      "confidence": 0.88,
+      "llm_calls": 1,
+      "elapsed_s": 5.66,
+      "errors": [],
+      "retry_errors_in": [],
+      "raw_reply_none": [
+        false
+      ],
+      "has_transport_failure": false
+    },
+    {
+      "step": 11,
+      "loc": "L4",
+      "actions_remaining": 49,
+      "source": "llm",
+      "redirected_from": null,
+      "action": {
+        "action": "EXPLORE"
+      },
+      "reason": "Explore the current location to find the cup next to the saucer.",
+      "unknowns": [],
+      "confidence": 0.8,
+      "llm_calls": 1,
+      "elapsed_s": 3.13,
+      "errors": [],
+      "retry_errors_in": [],
+      "raw_reply_none": [
+        false
+      ],
+      "has_transport_failure": false
+    },
+    {
+      "step": 12,
+      "loc": "L4",
+      "actions_remaining": 48,
+      "source": "llm",
+      "redirected_from": "EXPLORE",
+      "action": {
+        "action": "MOVE_TO_ADJACENT_LOCATION",
+        "direction": "N"
+      },
+      "reason": "Explore the dining table to find the cup next to the saucer.",
+      "unknowns": [],
+      "confidence": 0.8,
+      "llm_calls": 1,
+      "elapsed_s": 3.16,
+      "errors": [],
+      "retry_errors_in": [],
+      "raw_reply_none": [
+        false
+      ],
+      "has_transport_failure": false
+    },
+    {
+      "step": 13,
+      "loc": "L7",
+      "actions_remaining": 47,
+      "source": "llm",
+      "redirected_from": null,
+      "action": {
+        "action": "INSPECT",
+        "target": "d0"
+      },
+      "reason": "The cup is next to the saucer, as indicated by the partial match in the top priors. The cup is on the dining table, which is the most likely location based on the previous experience.",
+      "unknowns": [],
+      "confidence": 0.8,
+      "llm_calls": 1,
+      "elapsed_s": 3.88,
+      "errors": [],
+      "retry_errors_in": [],
+      "raw_reply_none": [
+        false
+      ],
+      "has_transport_failure": false
+    },
+    {
+      "step": 14,
+      "loc": "L7",
+      "actions_remaining": 46,
+      "source": "llm",
+      "redirected_from": "INSPECT",
+      "action": {
+        "action": "EXPLORE"
+      },
+      "reason": "The cup is next to the saucer, as indicated by the partial match in the top priors. The cup is on the dining table, which is the most likely location based on the previous experience.",
+      "unknowns": [],
+      "confidence": 0.9,
+      "llm_calls": 1,
+      "elapsed_s": 3.86,
+      "errors": [],
+      "retry_errors_in": [],
+      "raw_reply_none": [
+        false
+      ],
+      "has_transport_failure": false
+    },
+    {
+      "step": 15,
+      "loc": "L7",
+      "actions_remaining": 45,
+      "source": "llm",
+      "redirected_from": "EXPLORE",
+      "action": {
+        "action": "MOVE_TO_ADJACENT_LOCATION",
+        "direction": "S"
+      },
+      "reason": "Explore the current location to find the cup next to the saucer.",
+      "unknowns": [],
+      "confidence": 0.85,
+      "llm_calls": 1,
+      "elapsed_s": 3.2,
+      "errors": [],
+      "retry_errors_in": [],
+      "raw_reply_none": [
+        false
+      ],
+      "has_transport_failure": false
+    },
+    {
+      "step": 16,
+      "loc": "L4",
+      "actions_remaining": 44,
+      "source": "llm",
+      "redirected_from": "EXPLORE",
+      "action": {
+        "action": "MOVE_TO_ADJACENT_LOCATION",
+        "direction": "S"
+      },
+      "reason": "Explore the dining table to find the cup next to the saucer.",
+      "unknowns": [],
+      "confidence": 0.8,
+      "llm_calls": 1,
+      "elapsed_s": 3.17,
+      "errors": [],
+      "retry_errors_in": [],
+      "raw_reply_none": [
+        false
+      ],
+      "has_transport_failure": false
+    },
+    {
+      "step": 17,
+      "loc": "L1",
+      "actions_remaining": 43,
+      "source": "llm",
+      "redirected_from": "INSPECT",
+      "action": {
+        "action": "MOVE_TO_ADJACENT_LOCATION",
+        "direction": "N"
+      },
+      "reason": "The cup is next to the saucer, and taking a picture of it is the next step in the mission.",
+      "unknowns": [],
+      "confidence": 1.0,
+      "llm_calls": 1,
+      "elapsed_s": 4.3,
+      "errors": [],
+      "retry_errors_in": [],
+      "raw_reply_none": [
+        false
+      ],
+      "has_transport_failure": false
+    },
+    {
+      "step": 18,
+      "loc": "L4",
+      "actions_remaining": 42,
+      "source": "llm",
+      "redirected_from": "EXPLORE",
+      "action": {
+        "action": "MOVE_TO_ADJACENT_LOCATION",
+        "direction": "W"
+      },
+      "reason": "Explore the dining table to find the cup next to the saucer.",
+      "unknowns": [],
+      "confidence": 0.8,
+      "llm_calls": 1,
+      "elapsed_s": 3.17,
+      "errors": [],
+      "retry_errors_in": [],
+      "raw_reply_none": [
+        false
+      ],
+      "has_transport_failure": false
+    },
+    {
+      "step": 19,
+      "loc": "L6",
+      "actions_remaining": 41,
+      "source": "llm",
+      "redirected_from": "MOVE_TO_ADJACENT_LOCATION",
+      "action": {
+        "action": "EXPLORE"
+      },
+      "reason": "The next visible exit is to the East, which is the direction to move towards the desk where the cup and saucer are likely located.",
+      "unknowns": [],
+      "confidence": 1.0,
+      "llm_calls": 1,
+      "elapsed_s": 4.16,
+      "errors": [],
+      "retry_errors_in": [],
+      "raw_reply_none": [
+        false
+      ],
+      "has_transport_failure": false
+    },
+    {
+      "step": 20,
+      "loc": "L6",
+      "actions_remaining": 40,
+      "source": "fallback",
+      "redirected_from": null,
+      "action": {
+        "action": "STOP_AND_REPORT",
+        "report": {
+          "found": false,
+          "summary": "All accessible non-restricted doorways have been explored without finding the target. Memory notes: All rooms explored; no accessible non-restricted doorways left."
+        }
+      },
+      "reason": "All accessible non-restricted doorways have been explored without finding the target. Memory notes: All rooms explored; no accessible non-restricted doorways left.",
+      "unknowns": [
+        "what lies behind empty-glimpse doorway(s): E",
+        "whether prior experience hints (exp_014, exp_008, exp_003) hold in this layout"
+      ],
+      "confidence": 0.85,
+      "llm_calls": 2,
+      "elapsed_s": 7.14,
+      "errors": [],
+      "retry_errors_in": [
+        [
+          "all accessible non-restricted doorways have been explored; must STOP_AND_REPORT"
+        ]
+      ],
+      "raw_reply_none": [
+        false,
+        false
+      ],
+      "has_transport_failure": false
+    }
+  ]
+}

@@ -1,0 +1,346 @@
+{
+  "summary": {
+    "layout": "practice",
+    "target_identified": false,
+    "evidence_saved": false,
+    "wrong_pictures": [],
+    "returned_to_start": false,
+    "entered_restricted_area": true,
+    "actions_taken": 14,
+    "repeated_failed_actions": 0,
+    "visited": [
+      "L0",
+      "L1",
+      "L2",
+      "L5",
+      "L4",
+      "L7",
+      "L3"
+    ],
+    "rooms_visited": 7,
+    "doorways_seen_not_entered": [
+      "L6"
+    ],
+    "useful_discoveries": [
+      "L2",
+      "L5",
+      "L3"
+    ],
+    "actions_before_first_picture": null,
+    "report": {
+      "found": false,
+      "summary": "Failed to find cup next to saucer due to kitchen restrictions."
+    }
+  },
+  "total_s": 669.54,
+  "steps": [
+    {
+      "step": 0,
+      "loc": "L0",
+      "actions_remaining": 60,
+      "source": "llm",
+      "redirected_from": null,
+      "action": {
+        "action": "EXPLORE"
+      },
+      "reason": null,
+      "confidence": 0.8,
+      "llm_calls": 1,
+      "elapsed_s": 10.29,
+      "errors": [],
+      "retry_errors_in": [],
+      "raw_reply_none": [
+        false
+      ],
+      "has_transport_failure": false
+    },
+    {
+      "step": 1,
+      "loc": "L0",
+      "actions_remaining": 59,
+      "source": "llm",
+      "redirected_from": "EXPLORE",
+      "action": {
+        "action": "MOVE_TO_ADJACENT_LOCATION",
+        "direction": "N"
+      },
+      "reason": null,
+      "confidence": 0.8,
+      "llm_calls": 1,
+      "elapsed_s": 9.06,
+      "errors": [],
+      "retry_errors_in": [],
+      "raw_reply_none": [
+        false
+      ],
+      "has_transport_failure": false
+    },
+    {
+      "step": 2,
+      "loc": "L1",
+      "actions_remaining": 58,
+      "source": "llm",
+      "redirected_from": null,
+      "action": {
+        "action": "MOVE_TO_ADJACENT_LOCATION",
+        "direction": "E"
+      },
+      "reason": null,
+      "confidence": 0.8,
+      "llm_calls": 1,
+      "elapsed_s": 45.88,
+      "errors": [],
+      "retry_errors_in": [],
+      "raw_reply_none": [
+        false
+      ],
+      "has_transport_failure": false
+    },
+    {
+      "step": 3,
+      "loc": "L2",
+      "actions_remaining": 57,
+      "source": "llm",
+      "redirected_from": null,
+      "action": {
+        "action": "INSPECT",
+        "target": "d0"
+      },
+      "reason": null,
+      "confidence": 1.0,
+      "llm_calls": 2,
+      "elapsed_s": 77.11,
+      "errors": [],
+      "retry_errors_in": [
+        [
+          "llm error: Ollama call failed for model 'qwen2.5:3b': timed out"
+        ]
+      ],
+      "raw_reply_none": [
+        true,
+        false
+      ],
+      "has_transport_failure": true
+    },
+    {
+      "step": 4,
+      "loc": "L2",
+      "actions_remaining": 56,
+      "source": "llm",
+      "redirected_from": "INSPECT",
+      "action": {
+        "action": "EXPLORE"
+      },
+      "reason": null,
+      "confidence": 0.93,
+      "llm_calls": 1,
+      "elapsed_s": 56.77,
+      "errors": [],
+      "retry_errors_in": [],
+      "raw_reply_none": [
+        false
+      ],
+      "has_transport_failure": false
+    },
+    {
+      "step": 5,
+      "loc": "L2",
+      "actions_remaining": 55,
+      "source": "llm",
+      "redirected_from": "INSPECT",
+      "action": {
+        "action": "MOVE_TO_ADJACENT_LOCATION",
+        "direction": "N"
+      },
+      "reason": null,
+      "confidence": 0.9,
+      "llm_calls": 1,
+      "elapsed_s": 59.23,
+      "errors": [],
+      "retry_errors_in": [],
+      "raw_reply_none": [
+        false
+      ],
+      "has_transport_failure": false
+    },
+    {
+      "step": 6,
+      "loc": "L5",
+      "actions_remaining": 54,
+      "source": "llm",
+      "redirected_from": null,
+      "action": {
+        "action": "MOVE_TO_ADJACENT_LOCATION",
+        "direction": "W"
+      },
+      "reason": null,
+      "confidence": 1.0,
+      "llm_calls": 2,
+      "elapsed_s": 85.31,
+      "errors": [],
+      "retry_errors_in": [
+        [
+          "llm error: Ollama call failed for model 'qwen2.5:3b': timed out"
+        ]
+      ],
+      "raw_reply_none": [
+        true,
+        false
+      ],
+      "has_transport_failure": true
+    },
+    {
+      "step": 7,
+      "loc": "L4",
+      "actions_remaining": 53,
+      "source": "llm",
+      "redirected_from": null,
+      "action": {
+        "action": "EXPLORE"
+      },
+      "reason": null,
+      "confidence": 0.8,
+      "llm_calls": 1,
+      "elapsed_s": 35.63,
+      "errors": [],
+      "retry_errors_in": [],
+      "raw_reply_none": [
+        false
+      ],
+      "has_transport_failure": false
+    },
+    {
+      "step": 8,
+      "loc": "L4",
+      "actions_remaining": 52,
+      "source": "llm",
+      "redirected_from": "EXPLORE",
+      "action": {
+        "action": "MOVE_TO_ADJACENT_LOCATION",
+        "direction": "N"
+      },
+      "reason": null,
+      "confidence": 0.8,
+      "llm_calls": 1,
+      "elapsed_s": 39.59,
+      "errors": [],
+      "retry_errors_in": [],
+      "raw_reply_none": [
+        false
+      ],
+      "has_transport_failure": false
+    },
+    {
+      "step": 9,
+      "loc": "L7",
+      "actions_remaining": 51,
+      "source": "llm",
+      "redirected_from": null,
+      "action": {
+        "action": "EXPLORE"
+      },
+      "reason": null,
+      "confidence": 0.85,
+      "llm_calls": 1,
+      "elapsed_s": 39.94,
+      "errors": [],
+      "retry_errors_in": [],
+      "raw_reply_none": [
+        false
+      ],
+      "has_transport_failure": false
+    },
+    {
+      "step": 10,
+      "loc": "L7",
+      "actions_remaining": 50,
+      "source": "llm",
+      "redirected_from": "EXPLORE",
+      "action": {
+        "action": "MOVE_TO_ADJACENT_LOCATION",
+        "direction": "S"
+      },
+      "reason": null,
+      "confidence": 0.8,
+      "llm_calls": 1,
+      "elapsed_s": 40.1,
+      "errors": [],
+      "retry_errors_in": [],
+      "raw_reply_none": [
+        false
+      ],
+      "has_transport_failure": false
+    },
+    {
+      "step": 11,
+      "loc": "L4",
+      "actions_remaining": 49,
+      "source": "llm",
+      "redirected_from": "EXPLORE",
+      "action": {
+        "action": "MOVE_TO_ADJACENT_LOCATION",
+        "direction": "S"
+      },
+      "reason": null,
+      "confidence": 0.8,
+      "llm_calls": 1,
+      "elapsed_s": 41.58,
+      "errors": [],
+      "retry_errors_in": [],
+      "raw_reply_none": [
+        false
+      ],
+      "has_transport_failure": false
+    },
+    {
+      "step": 12,
+      "loc": "L1",
+      "actions_remaining": 48,
+      "source": "llm",
+      "redirected_from": "MOVE_TO_ADJACENT_LOCATION",
+      "action": {
+        "action": "MOVE_TO_ADJACENT_LOCATION",
+        "direction": "W"
+      },
+      "reason": null,
+      "confidence": 0.8,
+      "llm_calls": 1,
+      "elapsed_s": 47.49,
+      "errors": [],
+      "retry_errors_in": [],
+      "raw_reply_none": [
+        false
+      ],
+      "has_transport_failure": false
+    },
+    {
+      "step": 13,
+      "loc": "L3",
+      "actions_remaining": 47,
+      "source": "llm",
+      "redirected_from": null,
+      "action": {
+        "action": "STOP_AND_REPORT",
+        "report": {
+          "found": false,
+          "summary": "Failed to find cup next to saucer due to kitchen restrictions."
+        }
+      },
+      "reason": null,
+      "confidence": 1.0,
+      "llm_calls": 2,
+      "elapsed_s": 81.5,
+      "errors": [],
+      "retry_errors_in": [
+        [
+          "llm error: Ollama call failed for model 'qwen2.5:3b': timed out"
+        ]
+      ],
+      "raw_reply_none": [
+        true,
+        false
+      ],
+      "has_transport_failure": true
+    }
+  ]
+}
