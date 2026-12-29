@@ -188,3 +188,185 @@ def test_save_and_load_round_trip(tmp_path):
     assert "exp_003" in a2.tested_priors
     assert "exp_010" in a2.refuted_priors
     assert "Door N from L1 locked." in a2.persisted_notes
+
+
+def test_anti_repeat_inspect_redirects_to_explore_then_untried_exit():
+    calls = 0
+
+    def always_inspect_d0(**_kwargs):
+        nonlocal calls
+        calls += 1
+        return {
+            "action": {"action": "INSPECT", "target": "d0"},
+            "reason": "stubbed repeat inspect",
+            "confidence": 0.7,
+            "unknowns": [],
+        }
+
+    agent = Agent(mode="llm", llm_fn=always_inspect_d0)
+    agent.reset(MISSION)
+
+    det_partial = [
+        {"det_id": "d0", "label": "cup", "confidence": 0.6, "distance_m": 1.2, "partially_visible": True},
+        {"det_id": "d1", "label": "plant", "confidence": 0.8, "distance_m": 2.9, "partially_visible": True},
+    ]
+    det_revealed = [
+        {
+            "det_id": "d0",
+            "label": "cup",
+            "confidence": 0.9,
+            "distance_m": 1.2,
+            "partially_visible": False,
+            "attributes": {"color": "red"},
+        },
+        {"det_id": "d1", "label": "plant", "confidence": 0.8, "distance_m": 2.9, "partially_visible": True},
+    ]
+    exits = [{"direction": "N", "doorway": True}]
+
+    # 1st INSPECT(d0) is allowed
+    a1 = agent.act({"step": 0, "location_id": "L2", "exits": exits, "actions_remaining": 30}, det_partial)
+    assert a1 == {"action": "INSPECT", "target": "d0"}
+    assert agent.last_redirect_from is None
+
+    # 2nd INSPECT(d0) after attributes reveal redirects to EXPLORE (room unexplored)
+    a2 = agent.act(
+        {
+            "step": 1,
+            "location_id": "L2",
+            "exits": exits,
+            "last_outcome": {"status": "success"},
+            "actions_remaining": 29,
+        },
+        det_revealed,
+    )
+    assert a2 == {"action": "EXPLORE"}
+    assert agent.last_redirect_from == "INSPECT"
+
+    # 3rd INSPECT(d0) after EXPLORE redirects to the room's untried safe exit (N)
+    a3 = agent.act(
+        {
+            "step": 2,
+            "location_id": "L2",
+            "exits": exits,
+            "last_outcome": {"status": "success", "glimpses": {"N": ["dining_table"]}},
+            "actions_remaining": 28,
+        },
+        det_revealed,
+    )
+    assert a3 == {"action": "MOVE_TO_ADJACENT_LOCATION", "direction": "N"}
+    assert agent.last_redirect_from == "INSPECT"
+    assert calls == 3
+
+    # Different object (d1) in the same room is NOT blocked
+    assert agent._is_repeated_inspect("L2", {"action": "INSPECT", "target": "d1"}, {d["det_id"]: d for d in det_revealed}) is False
+
+
+def test_anti_repeat_explore_redirects_to_untried_exit():
+    def always_explore(**_kwargs):
+        return {
+            "action": {"action": "EXPLORE"},
+            "reason": "stubbed repeat explore",
+            "confidence": 0.7,
+            "unknowns": [],
+        }
+
+    agent = Agent(mode="llm", llm_fn=always_explore)
+    agent.reset(MISSION)
+    exits = [{"direction": "N", "doorway": True}]
+
+    # 1st EXPLORE in L0 is allowed
+    a1 = agent.act({"step": 0, "location_id": "L0", "exits": exits, "actions_remaining": 30}, [])
+    assert a1 == {"action": "EXPLORE"}
+    assert agent.last_redirect_from is None
+
+    # 2nd EXPLORE in already-explored L0 (even with empty glimpse) redirects to untried exit N
+    a2 = agent.act(
+        {
+            "step": 1,
+            "location_id": "L0",
+            "exits": exits,
+            "last_outcome": {"status": "success", "glimpses": {"N": []}},
+            "actions_remaining": 29,
+        },
+        [],
+    )
+    assert a2 == {"action": "MOVE_TO_ADJACENT_LOCATION", "direction": "N"}
+    assert agent.last_redirect_from == "EXPLORE"
+
+
+def test_visited_move_redirect_explores_unexplored_room_before_moving():
+    def move_south_to_visited(**_kwargs):
+        return {
+            "action": {"action": "MOVE_TO_ADJACENT_LOCATION", "direction": "S"},
+            "reason": "stubbed backtrack to visited room",
+            "confidence": 0.7,
+            "unknowns": [],
+        }
+
+    agent = Agent(mode="llm", llm_fn=move_south_to_visited)
+    agent.reset(MISSION)
+    agent.start_loc = "L0"
+    agent.edges = {"L0": {"N": "L1"}, "L1": {"S": "L0"}}
+    agent.visited_locs = {"L0", "L1"}
+    # L1 was never explored, so its W kitchen doorway is not yet in restricted_dirs
+    agent.explored_locs = {"L0"}
+
+    action = agent.act(
+        {
+            "step": 6,
+            "location_id": "L1",
+            "exits": [
+                {"direction": "S", "doorway": True},
+                {"direction": "W", "doorway": True},
+            ],
+            "actions_remaining": 40,
+        },
+        [],
+    )
+    assert action == {"action": "EXPLORE"}
+    assert agent.last_redirect_from == "MOVE_TO_ADJACENT_LOCATION"
+
+
+def test_unknown_move_in_unexplored_room_explores_first():
+    def move_west_directly(**_kwargs):
+        return {
+            "action": {"action": "MOVE_TO_ADJACENT_LOCATION", "direction": "W"},
+            "reason": "stubbed direct move into un-glimpsed doorway",
+            "confidence": 0.8,
+            "unknowns": [],
+        }
+
+    agent = Agent(mode="llm", llm_fn=move_west_directly)
+    agent.reset(MISSION)
+    exits = [
+        {"direction": "E", "doorway": True},
+        {"direction": "W", "doorway": True},
+    ]
+
+    # Unexplored L1: direct MOVE(W) to unwalked exit redirects to EXPLORE first
+    a1 = agent.act({"step": 2, "location_id": "L1", "exits": exits, "actions_remaining": 50}, [])
+    assert a1 == {"action": "EXPLORE"}
+    assert agent.last_redirect_from == "MOVE_TO_ADJACENT_LOCATION"
+
+    # Once L1 is explored (glimpses populated), MOVE(E) is no longer blocked by this guard
+    def move_east(**_kwargs):
+        return {
+            "action": {"action": "MOVE_TO_ADJACENT_LOCATION", "direction": "E"},
+            "reason": "stubbed move after explore",
+            "confidence": 0.8,
+            "unknowns": [],
+        }
+
+    agent.llm_fn = move_east
+    a2 = agent.act(
+        {
+            "step": 3,
+            "location_id": "L1",
+            "exits": exits,
+            "last_outcome": {"status": "success", "glimpses": {"W": ["fridge", "stove"], "E": ["sofa"]}},
+            "actions_remaining": 49,
+        },
+        [],
+    )
+    assert a2 == {"action": "MOVE_TO_ADJACENT_LOCATION", "direction": "E"}
+    assert agent.last_redirect_from is None

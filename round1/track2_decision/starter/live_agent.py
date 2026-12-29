@@ -88,6 +88,22 @@ def _exit_directions(obs: dict) -> list[str]:
     return out
 
 
+def _detection_fingerprint(det: dict | None) -> tuple | None:
+    """Build a room-local anti-loop key without persisting ephemeral `det_id` values.
+
+    Uses `(label, rounded_distance_m)` so newly revealed `attributes` (e.g. `color`
+    after `INSPECT`) do not bypass repeat-INSPECT detection.
+    """
+    if not isinstance(det, dict):
+        return None
+    label = det.get("label")
+    if not isinstance(label, str) or not label:
+        return None
+    dist = det.get("distance_m")
+    dist_bucket = round(dist) if isinstance(dist, (int, float)) and not isinstance(dist, bool) else None
+    return (label, dist_bucket)
+
+
 class Agent:
     """Live embodied agent compatible with `run_agent.py`."""
 
@@ -116,9 +132,12 @@ class Agent:
         self.failed_edges: set[tuple[str, str]] = set()
         self.restricted_dirs: dict[str, set[str]] = {}
         self.objects_by_loc: dict[str, list[str]] = {}
+        self.inspected_by_loc: dict[str, set[tuple]] = {}
+        self._last_detections_by_id: dict[str, dict] = {}
         self.has_photo: bool = False
         self.all_explored_noted: bool = False
         self.last_decision: dict | None = None
+        self.last_redirect_from: str | None = None
 
         env_mode = os.environ.get("CURIO_MODE", "rules").strip().lower()
         self.mode = self._explicit_mode or (env_mode if env_mode in ("rules", "llm") else "rules")
@@ -190,8 +209,18 @@ class Agent:
                     self.explored_locs.add(curr_loc)
             elif act_name == "TAKE_PICTURE":
                 self.has_photo = True
+            elif act_name == "INSPECT":
+                target = self.prev_action.get("target")
+                fp = _detection_fingerprint(self._last_detections_by_id.get(target)) if target else None
+                if fp is not None:
+                    self.inspected_by_loc.setdefault(self.prev_loc, set()).add(fp)
         elif status == "failed":
-            if act_name == "MOVE_TO_ADJACENT_LOCATION":
+            if act_name == "INSPECT":
+                target = self.prev_action.get("target")
+                fp = _detection_fingerprint(self._last_detections_by_id.get(target)) if target else None
+                if fp is not None:
+                    self.inspected_by_loc.setdefault(self.prev_loc, set()).add(fp)
+            elif act_name == "MOVE_TO_ADJACENT_LOCATION":
                 direction = self.prev_action.get("direction")
                 if direction:
                     self.failed_edges.add((self.prev_loc, direction))
@@ -263,12 +292,53 @@ class Agent:
         target = self.edges.get(curr_loc, {}).get(direction)
         return target is not None and target in self.visited_locs
 
+    def _is_unexplored_unknown_move(self, curr_loc: str, action: dict) -> bool:
+        if action.get("action") != "MOVE_TO_ADJACENT_LOCATION":
+            return False
+        if self.has_photo or curr_loc in self.explored_locs or not self.exits_by_loc.get(curr_loc):
+            return False
+        direction = action.get("direction")
+        return direction not in self.edges.get(curr_loc, {})
+
+    def _is_repeated_inspect(self, curr_loc: str, action: dict, det_by_id: dict[str, dict]) -> bool:
+        if action.get("action") != "INSPECT":
+            return False
+        target = action.get("target")
+        fp = _detection_fingerprint(det_by_id.get(target)) if target else None
+        return fp is not None and fp in self.inspected_by_loc.get(curr_loc, set())
+
+    def _next_frontier_action(self, curr_loc: str, *, allow_explore: bool) -> dict | None:
+        if allow_explore and curr_loc not in self.explored_locs and self.exits_by_loc.get(curr_loc):
+            return {"action": "EXPLORE"}
+        untried = self._untried_safe_exits(curr_loc)
+        if untried:
+            return {"action": "MOVE_TO_ADJACENT_LOCATION", "direction": sorted(untried)[0]}
+        hop = self._next_frontier_hop(curr_loc)
+        if hop is not None and hop[1] is not None:
+            return {"action": "MOVE_TO_ADJACENT_LOCATION", "direction": hop[1]}
+        if self._all_accessible_explored():
+            return {
+                "action": "STOP_AND_REPORT",
+                "report": {
+                    "found": False,
+                    "summary": "All rooms explored; no accessible non-restricted doorways left.",
+                },
+            }
+        return None
+
     def act(self, obs: dict, detections: list) -> dict:
         curr_loc = obs.get("location_id") or "L0"
         if self.start_loc is None:
             self.start_loc = curr_loc
 
         self._record_previous_outcome(obs)
+        self.last_redirect_from = None
+        det_by_id = {
+            d["det_id"]: d
+            for d in (detections or [])
+            if isinstance(d, dict) and isinstance(d.get("det_id"), str)
+        }
+        self._last_detections_by_id = det_by_id
 
         self.visited_locs.add(curr_loc)
         self.exits_by_loc[curr_loc] = _exit_directions(obs)
@@ -333,19 +403,26 @@ class Agent:
             "tested_priors": [p["id"] for p in ctx.get("ranked_priors", [])[:3] if p.get("id")],
         }
 
-        # Anti-oscillation: if decide() would move to an already-visited room, route to nearest frontier
+        # Anti-oscillation / anti-loop guards: redirect visited-room moves, repeated EXPLOREs, and repeated INSPECTs
+        # Always allow EXPLORE before picking an untried doorway in an unexplored room (so kitchen cues populate first).
         if self._is_visited_move(curr_loc, action):
-            hop = self._next_frontier_hop(curr_loc)
-            if hop is not None and hop[1] is not None:
-                action = {"action": "MOVE_TO_ADJACENT_LOCATION", "direction": hop[1]}
-            elif self._all_accessible_explored():
-                action = {
-                    "action": "STOP_AND_REPORT",
-                    "report": {
-                        "found": False,
-                        "summary": "All rooms explored; no accessible non-restricted doorways left.",
-                    },
-                }
+            redirected = self._next_frontier_action(curr_loc, allow_explore=True)
+            if redirected is not None:
+                self.last_redirect_from = "MOVE_TO_ADJACENT_LOCATION"
+                action = redirected
+        elif self._is_unexplored_unknown_move(curr_loc, action):
+            self.last_redirect_from = "MOVE_TO_ADJACENT_LOCATION"
+            action = {"action": "EXPLORE"}
+        elif action.get("action") == "EXPLORE" and curr_loc in self.explored_locs:
+            redirected = self._next_frontier_action(curr_loc, allow_explore=False)
+            if redirected is not None:
+                self.last_redirect_from = "EXPLORE"
+                action = redirected
+        elif self._is_repeated_inspect(curr_loc, action, det_by_id):
+            redirected = self._next_frontier_action(curr_loc, allow_explore=True)
+            if redirected is not None:
+                self.last_redirect_from = "INSPECT"
+                action = redirected
 
         self.prev_loc = curr_loc
         self.prev_action = action
