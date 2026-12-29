@@ -370,3 +370,5 @@ def test_unknown_move_in_unexplored_room_explores_first():
     )
     assert a2 == {"action": "MOVE_TO_ADJACENT_LOCATION", "direction": "E"}
     assert agent.last_redirect_from is None
+    assert agent.last_decision["reason"] == "stubbed move after explore"
+    assert agent.last_decision["unknowns"] == []

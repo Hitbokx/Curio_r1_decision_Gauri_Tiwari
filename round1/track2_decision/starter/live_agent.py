@@ -400,6 +400,8 @@ class Agent:
         self.last_decision = {
             "source": out["source"],
             "confidence": out["confidence"],
+            "reason": out["reason"],
+            "unknowns": list(out["unknowns"]),
             "tested_priors": [p["id"] for p in ctx.get("ranked_priors", [])[:3] if p.get("id")],
         }
 
