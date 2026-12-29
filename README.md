@@ -47,8 +47,10 @@ Generates `round1/track2_decision/outputs/demo_*.json` for all `7` required scen
 Working directory: repository root (`Curio_Recruitment_Kit/`)
 
 ```powershell
-pytest -q
+pytest -q tests
 ```
+
+*(Pass `tests` explicitly so pytest doesn't collect the kit's top-level `smoke_test.py`, which calls `sys.exit()` on import.)*
 
 Covers schemas, normalizers, mission parsing, context extraction, `check_rules()` (including Rule 3b `all_explored`), `decide()`, `llm.py` (`MockLLM` + mocked Ollama client), and `live_agent.py` (including static no-`layouts` isolation and anti-loop/safety guards). Current status: **`100 passed`**.
 
