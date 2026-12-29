@@ -6,17 +6,21 @@ setup go in `agent/` (see `agent/SETUP.md`). This page is the short summary.
 
 | agent and model | what you used it for | which files / parts |
 |---|---|---|
-| Antigravity (coding agent — record exact model shown in UI) | Deep research on Track 2 papers/tools, workspace audit, Q&A design interview, planning, creating `AGENTS.md` and Day 1 templates | `AGENTS.md`, `DEVLOG.md`, `DECISIONS.md`, `AI_USE.md`, `agent/SETUP.md`, `.gitignore`, `requirements.txt` (update as more files are built) |
+| Antigravity (exact UI model name(s): *[fill in per session]*) | Workspace audit, reading-list research, design Q&A, setting up `AGENTS.md` and templates, implementing the Track 2 pipeline/tests/harness/live agent, debugging failures, running offline and live checks, and drafting docs | `AGENTS.md`, `round1/track2_decision/starter/{decision.py,schemas.py,llm.py,live_agent.py}`, `tests/*`, `DEVLOG.md`, `DECISIONS.md`, `README.md`, `writeup.md`, `agent/SETUP.md` |
+| Local Ollama (`qwen2.5:3b`, not a coding agent) | Real small-LLM evaluation against the rules baseline and inside `CurioEnv` | `tests/results/eval_qwen2.5_3b_all.{json,md}`, `tests/results/live_llm_trace_before_fixes.json`, `tests/results/live_llm_trace_after_fixes.json` |
 
 How you split the work before handing it to the agent:
-- Completed a guided design interview first to lock architecture (rules-first + labelled `MockLLM` + local Ollama), schema library (Pydantic v2.12+), `s6` safe abstention policy, live `CurioEnv` simulator scope, and repo layout before writing implementation code.
-- Splitting implementation day-by-day (Dec 22–28): Day 1 setup & repo → Day 2 schemas/normalizers/parser/`check_rules` → Day 3 `rules_decide` & 11 demos → Day 4 `MockLLM` + Ollama retry/fallback → Day 5 custom tests, ablations, live agent → Day 6 write-up, log redaction, screen recording.
+- Before writing code, I locked down the big choices in a Q&A session: rules-first pipeline with a labelled `MockLLM` and optional local Ollama, Pydantic v2.12+ (for Python 3.14), safe abstention on `s6`, keeping `live_agent.py` isolated from `layouts/*.json`, and putting hard rules in `AGENTS.md`.
+- From there I split the build into small pieces instead of one huge prompt: schemas/normalizers/parser/`check_rules` first, then `rules_decide` and the 11 demos, then `llm.py` and `MockLLM`, then the 12 harder custom scenarios (`tests/custom_scenarios.json`) and 6-config ablation harness (`tests/evaluate.py`), then `live_agent.py`, and finally real Ollama runs, bug fixes, and write-up.
+- Whenever the agent's sandbox couldn't reach localhost Ollama (or when I wanted to inspect real model outputs myself), I ran `ollama`, `evaluate.py`, and verification commands directly in PowerShell and fed the results back.
 
 One thing the agent got wrong, and how you caught it:
-- *(To fill honestly as you catch issues during coding/testing — e.g., any rule edge case, hallucinated citation, or test bug you spot.)*
+- The clearest bug was in `tests/evaluate.py`: `schema_valid_attempts` only checked `not h["validation_errors"]`, without checking `h.get("raw_reply") is not None`. When Ollama raised a connection `RuntimeError` before returning text, the table reported `46/46` schema-valid attempts (`22/22` in the sandboxed run) even though every gated case had actually fallen back. Inspecting the raw JSON caught the mismatch right away, and it's fixed by requiring `h.get("raw_reply") is not None`.
+- Two bugs also showed up in `starter/live_agent.py` during actual runs: v1 looped `RETURN` at `L0` until hitting 60 actions (fixed by checking `curr_loc == start_loc` first, dropping it to `11`), and the visited-move redirect used `allow_explore=False`, which steered the live LLM run straight into kitchen `L3` before `L1` had been explored (caught in `tests/results/live_llm_trace_before_fixes.json`, fixed with `allow_explore=True` plus an explore-before-unknown-move guard).
 
 One part you wrote or rewrote fully yourself, and why:
-- *(To fill honestly once you write or rewrite a function/test/section yourself.)*
+- *[Fill this in honestly yourself — name the exact part you wrote, ran, or rewrote on your own (e.g., edits you make to `writeup.md`, a test case, or a command/check you wrote) and why. Don't claim code the agent wrote.]*
 
 If you used a mock instead of a real model (Decision track), say which behaviour you tested without one:
-- `MockLLM` is used in `tests/` to deterministically test: malformed JSON recovery via retry-once, double illegal/kitchen-violating proposals triggering fallback (`source: "fallback"`), hallucinated `det_id`/invalid exit rejection via `check_format()`, and prompt-injection resistance (`x4`). Real local Ollama (`qwen2.5:3b` or `gemma3:1b`) is evaluated separately and never mixed with mock metrics.
+- `MockLLM` is used only in `tests/test_llm.py` and `tests/evaluate.py --mock` to test plumbing deterministically without a model running: malformed JSON retry-once recovery, rejecting a spoofed `"source"` field, falling back cleanly after two bad proposals or offline `RuntimeError`s, `x4` prompt-injection rejection + retry, and end-to-end harness wiring.
+- Real model evaluation was run separately with local Ollama `qwen2.5:3b` (`tests/results/eval_qwen2.5_3b_all.{json,md}` and `tests/results/live_llm_trace_*.json`) and is never mixed with `MockLLM` numbers.
