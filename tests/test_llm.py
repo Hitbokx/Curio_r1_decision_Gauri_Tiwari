@@ -155,6 +155,27 @@ def test_ollama_chat_validates_inputs_and_empty_content(monkeypatch):
         ollama_chat("Pick one action.")
 
 
+def test_ollama_chat_forwards_optional_num_predict_and_validates_it(monkeypatch):
+    recorded = {}
+
+    class FakeClient:
+        def __init__(self, **kwargs):
+            pass
+
+        def chat(self, **kwargs):
+            recorded["options"] = kwargs["options"]
+            return {"message": {"content": '{"action":{"action":"EXPLORE"},"reason":"ok","confidence":0.8,"unknowns":[]}'}}
+
+    monkeypatch.setitem(sys.modules, "ollama", types.SimpleNamespace(Client=FakeClient))
+    ollama_chat("Pick one action.", num_predict=256)
+    assert recorded["options"] == {"temperature": 0, "num_predict": 256}
+
+    with pytest.raises(ValueError, match="num_predict"):
+        ollama_chat("hi", num_predict=0)
+    with pytest.raises(ValueError, match="num_predict"):
+        ollama_chat("hi", num_predict=True)
+
+
 def test_mock_llm_preserves_order_tracks_calls_and_returns_empty_json_when_exhausted():
     mock = MockLLM(['{"a": 1}', '{"a": 2}'])
 

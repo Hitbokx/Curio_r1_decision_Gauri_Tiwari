@@ -146,11 +146,13 @@ def ollama_chat(
     *,
     timeout: float = 30.0,
     host: str | None = None,
+    num_predict: int | None = None,
 ) -> str:
     """Call a local Ollama chat model deterministically and return raw response text.
 
     Hardening:
-    - Always sets `options={"temperature": 0}` for deterministic output.
+    - Always sets `options={"temperature": 0}` for deterministic output (plus
+      optional `num_predict` cap to prevent runaway generations from timing out).
     - Accepts a Pydantic model class (e.g., `LLMProposal`), JSON schema dict, or None.
     - Uses `ollama.Client(host=host, timeout=timeout)` when available so hung calls abort.
     - Converts import, connection, timeout, and malformed-response failures into
@@ -162,6 +164,10 @@ def ollama_chat(
         raise ValueError("model must be a non-empty string")
     if not isinstance(timeout, (int, float)) or isinstance(timeout, bool) or timeout <= 0:
         raise ValueError("timeout must be a positive number")
+    if num_predict is not None and (
+        not isinstance(num_predict, int) or isinstance(num_predict, bool) or num_predict <= 0
+    ):
+        raise ValueError("num_predict must be a positive integer")
 
     fmt = _resolve_format_schema(schema)
 
@@ -174,7 +180,9 @@ def ollama_chat(
         ) from exc
 
     messages = [{"role": "user", "content": prompt}]
-    options = {"temperature": 0}
+    options: dict = {"temperature": 0}
+    if num_predict is not None:
+        options["num_predict"] = num_predict
 
     try:
         if hasattr(ollama, "Client"):

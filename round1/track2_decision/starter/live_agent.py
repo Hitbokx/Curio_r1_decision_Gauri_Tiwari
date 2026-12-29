@@ -11,6 +11,7 @@ Maintains strictly observation-derived state across a live episode:
 Optional env vars (since `run_agent.py` calls `Agent()` with no arguments):
 - `CURIO_MODE=llm` (default: `rules`)
 - `CURIO_MODEL=qwen2.5:3b`
+- `CURIO_OLLAMA_TIMEOUT=60` (per-call timeout in seconds)
 """
 from __future__ import annotations
 
@@ -145,7 +146,15 @@ class Agent:
             self.llm_fn = self._explicit_llm_fn
         elif self.mode == "llm":
             model_name = self._explicit_model or os.environ.get("CURIO_MODEL", DEFAULT_MODEL)
-            self.llm_fn = make_llm_fn(ollama_chat, model=model_name, use_schema=True, timeout=60.0)
+            raw_timeout = os.environ.get("CURIO_OLLAMA_TIMEOUT")
+            timeout_s = float(raw_timeout) if raw_timeout else 60.0
+            self.llm_fn = make_llm_fn(
+                ollama_chat,
+                model=model_name,
+                use_schema=True,
+                timeout=timeout_s,
+                num_predict=256,
+            )
         else:
             self.llm_fn = None
 
