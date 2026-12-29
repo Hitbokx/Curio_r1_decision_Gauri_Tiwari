@@ -145,7 +145,7 @@ All starter signatures remain backward-compatible with `docs/interface_contract.
 | `tests/benchmark_llm.py` | Single-config Ollama vs. rules benchmark on `scenarios.json` |
 | `tests/test_*.py` | `100` pytest tests covering all Track 2 modules |
 | `tests/results/` | Tracked real `qwen2.5:3b` ablation report and live LLM traces |
-| `DEVLOG.md`, `DECISIONS.md`, `AI_USE.md`, `AGENTS.md`, `agent/` | Development log, architecture decisions, AI usage summary, agent rules, setup & logs |
+| `AI_USE.md`, `AGENTS.md`, `agent/` | Development log, architecture decisions, AI usage summary, agent rules, setup & logs |
 
 ---
 

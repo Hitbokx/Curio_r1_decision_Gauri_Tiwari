@@ -34,7 +34,7 @@ I wanted the core decision path to be safe and reproducible even if a reviewer r
        - fail attempt 2 -> fall back to rules_decide() (source="fallback")
 ```
 
-A few choices kept things simple (full notes and rejected options are in `DECISIONS.md`):
+A few choices kept things simple:
 
 - **Plain Python priority ladder instead of `py_trees`.** `decide()` picks one action per call rather than ticking a hardware loop with `RUNNING` states. Nine ordered checks (return after photo, budget stop, `all_explored` stop, unambiguous match, ambiguity abstention, inspect partial, explore, move, dead-end stop) do the job with no extra dependency.
 
