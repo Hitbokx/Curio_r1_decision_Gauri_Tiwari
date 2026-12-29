@@ -199,7 +199,9 @@ def _evaluate_config_on_scenario(
         )
         elapsed_s = round(time.perf_counter() - t0, 2)
         total_attempts = len(llm_fn.history)
-        schema_valid_attempts = sum(1 for h in llm_fn.history if not h["validation_errors"])
+        schema_valid_attempts = sum(
+            1 for h in llm_fn.history if h.get("raw_reply") is not None and not h["validation_errors"]
+        )
         rec = {
             "source": out["source"],
             "action": out["action"],
